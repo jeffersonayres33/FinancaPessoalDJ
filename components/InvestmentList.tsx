@@ -873,19 +873,7 @@ export const InvestmentList: React.FC<InvestmentListProps> = React.memo(({
                        )}
                      </div>
                      <div className="flex items-center gap-2">
-                      {t.status === 'paid' ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onToggleStatus) onToggleStatus(t);
-                          }}
-                          className="bg-yellow-50 hover:bg-yellow-100 text-yellow-700 border border-yellow-200 px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors"
-                          title="Marcar como Pendente"
-                        >
-                          <Clock size={13} />
-                          <span>Pendente</span>
-                        </button>
-                      ) : (
+                      {t.status !== 'paid' && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1021,19 +1009,7 @@ export const InvestmentList: React.FC<InvestmentListProps> = React.memo(({
                       </td>
                       <td className="p-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
-                          {t.status === 'paid' ? (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (onToggleStatus) onToggleStatus(t);
-                              }}
-                              className="bg-yellow-50 hover:bg-yellow-100 text-yellow-700 border border-yellow-200 px-2 py-0.5 rounded-md text-xs font-medium flex items-center gap-1 transition-colors"
-                              title="Marcar como Pendente"
-                            >
-                              <Clock size={12} />
-                              <span>Pendente</span>
-                            </button>
-                          ) : (
+                          {t.status !== 'paid' && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
