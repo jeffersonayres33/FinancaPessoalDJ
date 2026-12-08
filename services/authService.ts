@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { User } from '../types';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 import { createClient } from '@supabase/supabase-js';
+import { safeLocalStorageSet } from '../utils';
 
 const CURRENT_USER_KEY = 'finances_current_user';
 
@@ -182,8 +183,8 @@ export const authService = {
     // Se for um membro logando, garante que o plano seja identico ao do pai (seja Premium ou Free)
     await authService.ensureMemberInheritsPlan(user, profile);
 
-    localStorage.setItem('budget_planner_session_uid', authData.user.id);
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    safeLocalStorageSet('budget_planner_session_uid', authData.user.id, user.dataContextId);
+    safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(user), user.dataContextId);
     return user;
   },
 
@@ -293,8 +294,8 @@ export const authService = {
         
       if (existingProfile) {
           const user = { ...existingProfile, dataContextId: existingProfile.data_context_id, members: [], role: existingProfile.role || 'user' };
-          localStorage.setItem('budget_planner_session_uid', userId);
-          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+          safeLocalStorageSet('budget_planner_session_uid', userId, user.dataContextId);
+          safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(user), user.dataContextId);
           return user;
       }
       
@@ -303,8 +304,8 @@ export const authService = {
     }
 
     const user = { ...profile, dataContextId: profile.data_context_id, members: [], role: profile.role || 'user' };
-    localStorage.setItem('budget_planner_session_uid', userId);
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    safeLocalStorageSet('budget_planner_session_uid', userId, user.dataContextId);
+    safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(user), user.dataContextId);
     return user;
   },
 
@@ -506,7 +507,7 @@ export const authService = {
         members: mappedMembers 
     };
 
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedAdmin));
+    safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedAdmin), updatedAdmin.dataContextId);
     return updatedAdmin;
   },
 
@@ -553,7 +554,7 @@ export const authService = {
     // Se for um membro, garante que o plano seja identico ao do pai (seja Premium ou Free)
     await authService.ensureMemberInheritsPlan(user, data);
 
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(user), user.dataContextId);
     return user;
   },
 
@@ -670,7 +671,7 @@ export const authService = {
                  // Wait! If they masqueraded, storedUser.id !== sessionUser.id
                  // If that happens, we shouldn't overwrite the masqueraded user!
                  if (storedUser.id === sessionUser.id) {
-                     localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(refreshedUser));
+                     safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(refreshedUser), refreshedUser.dataContextId);
                      return refreshedUser;
                  } else {
                      // They are currently masquerading as someone else, just return the stored user.
@@ -716,7 +717,7 @@ export const authService = {
     const currentUser = authService.getCurrentUser();
     if (currentUser && currentUser.id === userId) {
       currentUser.name = newName;
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+      safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(currentUser), currentUser.dataContextId);
     }
   },
 
@@ -733,12 +734,12 @@ export const authService = {
     if (currentUser) {
       if (currentUser.id === userId) {
         currentUser.themeColor = themeColor as any;
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+        safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(currentUser), currentUser.dataContextId);
       } else if (currentUser.members) {
         const memberIndex = currentUser.members.findIndex(m => m.id === userId);
         if (memberIndex !== -1) {
           currentUser.members[memberIndex].themeColor = themeColor as any;
-          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+          safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(currentUser), currentUser.dataContextId);
         }
       }
     }
@@ -757,12 +758,12 @@ export const authService = {
     if (currentUser) {
       if (currentUser.id === userId) {
         currentUser.financialMonthStartDay = startDay;
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+        safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(currentUser), currentUser.dataContextId);
       } else if (currentUser.members) {
         const memberIndex = currentUser.members.findIndex(m => m.id === userId);
         if (memberIndex !== -1) {
           currentUser.members[memberIndex].financialMonthStartDay = startDay;
-          localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+          safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(currentUser), currentUser.dataContextId);
         }
       }
     }

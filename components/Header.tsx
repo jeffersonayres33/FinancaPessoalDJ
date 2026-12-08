@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Wallet, LayoutDashboard, ListChecks, Tags, Receipt, TrendingUp, LogOut, Users, ArrowLeftCircle, ShieldAlert, LineChart, Menu, X, User as UserIcon, Settings, Download, Shield, Share, PlusSquare, Upload, Star, CalendarClock } from 'lucide-react';
 import { User } from '../types';
+import { safeLocalStorageSet } from '../utils';
 
 interface HeaderProps {
   currentView?: 'dashboard' | 'payable' | 'categories' | 'expenses' | 'income' | 'investments' | 'members' | 'help' | 'future_launches';
@@ -35,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView = 'dashboard', onNav
          const hasVisited = !!localStorage.getItem(key);
          setVisitedStatus(hasVisited);
          if (!hasVisited) {
-             localStorage.setItem(key, 'true');
+             safeLocalStorageSet(key, 'true', user.dataContextId);
          }
      }
   }, [user?.id]);

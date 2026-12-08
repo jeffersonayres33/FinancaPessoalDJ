@@ -229,3 +229,68 @@ export const isCategoryActiveInPeriod = (category: Category, month: number, year
   return currentVal < inactivationVal;
 };
 
+export const safeLocalStorageSet = (
+  key: string,
+  value: string,
+  preserveDataContextId?: string
+): boolean => {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err) {
+    console.warn(`Aviso ao salvar no localStorage (${key}):`, err);
+    try {
+      const keepCatsKey = preserveDataContextId ? `finances_cats_${preserveDataContextId}` : null;
+      const keepTransKey = preserveDataContextId ? `finances_trans_${preserveDataContextId}` : null;
+
+      // 1. Remove caches antigos de outros dataContextIds
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (
+          (k.startsWith('finances_trans_') || k.startsWith('finances_cats_')) &&
+          k !== keepCatsKey &&
+          k !== keepTransKey &&
+          k !== key
+        ) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        // 2. Se ainda exceder a cota, remove o cache pesado de transações do contexto atual
+        if (keepTransKey && key !== keepTransKey) {
+          localStorage.removeItem(keepTransKey);
+          try {
+            localStorage.setItem(key, value);
+            return true;
+          } catch {
+            return false;
+          }
+        }
+        // Se a própria chave atual exceder o limite (ex: histórico muito grande), remove versão desatualizada dela
+        if (key.startsWith('finances_trans_') || key.startsWith('finances_cats_')) {
+          localStorage.removeItem(key);
+        }
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+};
+
+export const saveCategoriesCache = (dataContextId: string, categories: Category[]): void => {
+  if (!dataContextId) return;
+  safeLocalStorageSet(`finances_cats_${dataContextId}`, JSON.stringify(categories), dataContextId);
+};
+
+export const saveTransactionsCache = (dataContextId: string, transactions: unknown[]): void => {
+  if (!dataContextId) return;
+  safeLocalStorageSet(`finances_trans_${dataContextId}`, JSON.stringify(transactions), dataContextId);
+};

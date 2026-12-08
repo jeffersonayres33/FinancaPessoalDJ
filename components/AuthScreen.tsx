@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Wallet, Mail, Lock, User as UserIcon, ArrowRight, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../services/authService';
 import { User } from '../types';
+import { safeLocalStorageSet } from '../utils';
 
 interface AuthScreenProps {
   onLoginSuccess: (user: User) => void;
@@ -53,7 +54,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
         const user = await authService.login(email, password);
         if (user) {
           if (rememberEmail) {
-            localStorage.setItem('rememberedEmail', email);
+            safeLocalStorageSet('rememberedEmail', email, user.dataContextId);
           } else {
             localStorage.removeItem('rememberedEmail');
           }

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { UserPlus, Users, Shield, Share2, LogIn, ArrowRight, Loader2, Trash2, AlertTriangle, X } from 'lucide-react';
 import { User } from '../types';
 import { authService } from '../services/authService';
+import { safeLocalStorageSet } from '../utils';
 
 interface MemberManagerProps {
   currentUser: User;
@@ -90,7 +91,7 @@ export const MemberManager: React.FC<MemberManagerProps> = ({ currentUser, onUpd
       const updatedUser = { ...currentUser, members: updatedMembers };
       
       // Save locally
-      localStorage.setItem('budget_planner_user', JSON.stringify(updatedUser)); // using CURRENT_USER_KEY manually
+      safeLocalStorageSet('budget_planner_user', JSON.stringify(updatedUser), updatedUser.dataContextId);
       onUpdateUser(updatedUser);
       
       setListSuccess(`Membro excluído definitivamente.`);

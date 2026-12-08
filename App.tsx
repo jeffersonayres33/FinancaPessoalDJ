@@ -31,7 +31,7 @@ import { dataService } from './services/dataService';
 import { syncService } from './services/syncService';
 import { validateConfig, supabase } from './services/supabaseClient';
 import { Despesa, TransactionType, TransactionStatus, Category, User } from './types';
-import { formatCurrency, getCurrentLocalDateString, getFinancialMonthRange, getFinancialYearRange, getCurrentFinancialPeriod, getEffectiveBudget, isCategoryActiveInPeriod } from './utils';
+import { formatCurrency, getCurrentLocalDateString, getFinancialMonthRange, getFinancialYearRange, getCurrentFinancialPeriod, getEffectiveBudget, isCategoryActiveInPeriod, safeLocalStorageSet, saveCategoriesCache, saveTransactionsCache } from './utils';
 import { 
   ArrowUpCircle, 
   ArrowDownCircle, 
@@ -214,7 +214,7 @@ const AuthenticatedApp: React.FC<{
               syncService.addToQueue('DELETE_TRANSACTION', id);
               setDespesas((prev) => {
                 const updated = prev.filter((t) => t.id !== id);
-                localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+                saveTransactionsCache(user.dataContextId, updated);
                 return updated;
               });
               showToast('Transação removida localmente.', 'success');
@@ -237,7 +237,7 @@ const AuthenticatedApp: React.FC<{
                               return t;
                           });
                       }
-                      localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+                      saveTransactionsCache(user.dataContextId, updated);
                       return updated;
                   });
                   showToast('Transação e recorrência futura removidas.', 'success');
@@ -245,7 +245,7 @@ const AuthenticatedApp: React.FC<{
                   await dataService.deleteTransaction(id);
                   setDespesas((prev) => {
                     const updated = prev.filter((t) => t.id !== id);
-                    localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+                    saveTransactionsCache(user.dataContextId, updated);
                     return updated;
                   });
                   showToast('Transação removida com sucesso.', 'success');
@@ -262,7 +262,7 @@ const AuthenticatedApp: React.FC<{
               syncService.addToQueue('DELETE_CATEGORY', id);
               setCategories(prev => {
                 const updated = prev.filter(c => c.id !== id);
-                localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+                saveCategoriesCache(user.dataContextId, updated);
                 return updated;
               });
               showToast('Categoria excluída localmente.', 'success');
@@ -270,7 +270,7 @@ const AuthenticatedApp: React.FC<{
               await dataService.deleteCategory(id);
               setCategories(prev => {
                 const updated = prev.filter(c => c.id !== id);
-                localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+                saveCategoriesCache(user.dataContextId, updated);
                 return updated;
               });
               showToast('Categoria excluída.', 'success');
@@ -287,7 +287,7 @@ const AuthenticatedApp: React.FC<{
               ids.forEach(id => syncService.addToQueue('DELETE_TRANSACTION', id));
               setDespesas((prev) => {
                 const updated = prev.filter((t) => !ids.includes(t.id));
-                localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+                saveTransactionsCache(user.dataContextId, updated);
                 return updated;
               });
               showToast(`${ids.length} transações removidas localmente.`, 'success');
@@ -295,7 +295,7 @@ const AuthenticatedApp: React.FC<{
               await dataService.deleteTransactionsBulk(ids);
               setDespesas((prev) => {
                 const updated = prev.filter((t) => !ids.includes(t.id));
-                localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+                saveTransactionsCache(user.dataContextId, updated);
                 return updated;
               });
               showToast(`${ids.length} transações removidas com sucesso.`, 'success');
@@ -312,7 +312,7 @@ const AuthenticatedApp: React.FC<{
               ids.forEach(id => syncService.addToQueue('DELETE_CATEGORY', id));
               setCategories(prev => {
                 const updated = prev.filter(c => !ids.includes(c.id));
-                localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+                saveCategoriesCache(user.dataContextId, updated);
                 return updated;
               });
               showToast(`${ids.length} categorias excluídas localmente.`, 'success');
@@ -320,7 +320,7 @@ const AuthenticatedApp: React.FC<{
               await dataService.deleteCategoriesBulk(ids);
               setCategories(prev => {
                 const updated = prev.filter(c => !ids.includes(c.id));
-                localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+                saveCategoriesCache(user.dataContextId, updated);
                 return updated;
               });
               showToast(`${ids.length} categorias excluídas.`, 'success');
@@ -396,7 +396,7 @@ const AuthenticatedApp: React.FC<{
           
           setCategories(prev => {
             const newList = prev.map(c => c.id === cat.id ? updatedCat : c);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+            saveCategoriesCache(user.dataContextId, newList);
             return newList;
           });
           showToast('Categoria inativada com sucesso.', 'success');
@@ -416,7 +416,7 @@ const AuthenticatedApp: React.FC<{
             
             setDespesas(prev => {
               const newList = prev.map(t => t.category === oldName ? { ...t, category: targetName, updatedAt } : t);
-              localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+              saveTransactionsCache(user.dataContextId, newList);
               return newList;
             });
           }
@@ -429,7 +429,7 @@ const AuthenticatedApp: React.FC<{
           
           setCategories(prev => {
             const newList = prev.filter(c => c.id !== cat.id);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+            saveCategoriesCache(user.dataContextId, newList);
             return newList;
           });
           
@@ -448,7 +448,7 @@ const AuthenticatedApp: React.FC<{
             
             setDespesas(prev => {
               const newList = prev.filter(t => t.category !== oldName);
-              localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+              saveTransactionsCache(user.dataContextId, newList);
               return newList;
             });
           }
@@ -461,7 +461,7 @@ const AuthenticatedApp: React.FC<{
           
           setCategories(prev => {
             const newList = prev.filter(c => c.id !== cat.id);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+            saveCategoriesCache(user.dataContextId, newList);
             return newList;
           });
           
@@ -482,7 +482,7 @@ const AuthenticatedApp: React.FC<{
           
           setCategories(prev => {
             const newList = prev.map(c => c.id === cat.id ? updatedCat : c);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+            saveCategoriesCache(user.dataContextId, newList);
             return newList;
           });
           
@@ -499,7 +499,7 @@ const AuthenticatedApp: React.FC<{
             
             setDespesas(prev => {
               const newList = prev.map(t => t.category === oldName ? { ...t, category: newName, updatedAt } : t);
-              localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+              saveTransactionsCache(user.dataContextId, newList);
               return newList;
             });
           }
@@ -561,7 +561,7 @@ const AuthenticatedApp: React.FC<{
                 }
                 return t;
               });
-              localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+              saveTransactionsCache(user.dataContextId, newList);
               return newList;
             });
           }
@@ -569,7 +569,7 @@ const AuthenticatedApp: React.FC<{
           setCategories(prev => {
             const updatedList = prev.map(c => c.id === cat.id ? inactivatedOldCat : c);
             const final = [...updatedList, newCatPayload];
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(final));
+            saveCategoriesCache(user.dataContextId, final);
             return final;
           });
           
@@ -608,7 +608,7 @@ const AuthenticatedApp: React.FC<{
         
         setCategories(prev => {
           const newList = prev.map(c => c.id === cat.id ? updatedCat : c);
-          localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+          saveCategoriesCache(user.dataContextId, newList);
           return newList;
         });
         showToast('Categoria inativada.', 'success');
@@ -628,7 +628,7 @@ const AuthenticatedApp: React.FC<{
         
         setCategories(prev => {
           const newList = prev.map(c => c.id === cat.id ? updatedCat : c);
-          localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(newList));
+          saveCategoriesCache(user.dataContextId, newList);
           return newList;
         });
         showToast('Categoria reativada com sucesso!', 'success');
@@ -660,7 +660,7 @@ const AuthenticatedApp: React.FC<{
         // Local update
         setDespesas((prev) => {
           const updated = prev.map(t => ids.includes(t.id) ? { ...t, ...data, updatedAt } : t);
-          localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+          saveTransactionsCache(user.dataContextId, updated);
           return updated;
         });
         showToast(`${ids.length} transações atualizadas localmente.`, 'success');
@@ -668,7 +668,7 @@ const AuthenticatedApp: React.FC<{
         await dataService.updateTransactionsBulk(ids, { ...data, updatedAt });
         setDespesas((prev) => {
           const updated = prev.map(t => ids.includes(t.id) ? { ...t, ...data, updatedAt } : t);
-          localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+          saveTransactionsCache(user.dataContextId, updated);
           return updated;
         });
         showToast(`${ids.length} transações atualizadas com sucesso.`, 'success');
@@ -772,8 +772,8 @@ const AuthenticatedApp: React.FC<{
         }
 
         // Salva no cache local para uso offline
-        localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(cats));
-        localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(trans));
+        saveCategoriesCache(user.dataContextId, cats);
+        saveTransactionsCache(user.dataContextId, trans);
 
     } catch (e: any) {
         console.error("Erro fatal ao carregar dados:", e);
@@ -817,12 +817,12 @@ const AuthenticatedApp: React.FC<{
 
   // --- UI PERSISTENCE ---
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_WIDGETS, JSON.stringify(visibleWidgets));
-  }, [visibleWidgets, STORAGE_KEY_WIDGETS]);
+    safeLocalStorageSet(STORAGE_KEY_WIDGETS, JSON.stringify(visibleWidgets), user.dataContextId);
+  }, [visibleWidgets, STORAGE_KEY_WIDGETS, user.dataContextId]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(widgetOrder));
-  }, [widgetOrder, STORAGE_KEY_ORDER]);
+    safeLocalStorageSet(STORAGE_KEY_ORDER, JSON.stringify(widgetOrder), user.dataContextId);
+  }, [widgetOrder, STORAGE_KEY_ORDER, user.dataContextId]);
 
   // --- DERIVED STATE ---
   const dashboardData = useMemo(() => {
@@ -1157,7 +1157,7 @@ const AuthenticatedApp: React.FC<{
           newTransactions.forEach(t => syncService.addToQueue('ADD_TRANSACTION', t, user.dataContextId));
           setDespesas(prev => {
             const updated = [...newTransactions, ...prev];
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast('Transação salva localmente.', 'success');
@@ -1166,7 +1166,7 @@ const AuthenticatedApp: React.FC<{
 
           setDespesas((prev) => {
             const updated = [...results, ...prev];
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast('Transação adicionada com sucesso!', 'success');
@@ -1195,7 +1195,7 @@ const AuthenticatedApp: React.FC<{
           syncService.addToQueue('UPDATE_TRANSACTION', finalDespesa);
           setDespesas((prev) => {
             const updated = prev.map(t => t.id === finalDespesa.id ? finalDespesa : t);
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           setEditingDespesa(null);
@@ -1204,7 +1204,7 @@ const AuthenticatedApp: React.FC<{
           await dataService.updateTransaction(finalDespesa);
           setDespesas((prev) => {
             const updated = prev.map(t => t.id === finalDespesa.id ? finalDespesa : t);
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           setEditingDespesa(null);
@@ -1232,7 +1232,7 @@ const AuthenticatedApp: React.FC<{
           syncService.addToQueue('UPDATE_TRANSACTION', updated);
           setDespesas((prev) => {
             const updatedList = prev.map(item => item.id === updated.id ? updated : item);
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updatedList));
+            saveTransactionsCache(user.dataContextId, updatedList);
             return updatedList;
           });
           showToast(`Status alterado para ${newStatus === 'paid' ? 'PAGO' : 'NÃO PAGO'} localmente`, 'success');
@@ -1240,7 +1240,7 @@ const AuthenticatedApp: React.FC<{
           await dataService.updateTransaction(updated);
           setDespesas((prev) => {
             const updatedList = prev.map(item => item.id === updated.id ? updated : item);
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updatedList));
+            saveTransactionsCache(user.dataContextId, updatedList);
             return updatedList;
           });
           showToast(`Status alterado para ${newStatus === 'paid' ? 'PAGO' : 'NÃO PAGO'}`, 'success');
@@ -1271,7 +1271,7 @@ const AuthenticatedApp: React.FC<{
               }
               return t;
             });
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast(`${ids.length} conta(s) marcadas como pagas localmente.`, 'success');
@@ -1284,7 +1284,7 @@ const AuthenticatedApp: React.FC<{
               }
               return t;
             });
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast(`${ids.length} conta(s) marcadas como pagas.`, 'success');
@@ -1331,7 +1331,7 @@ const AuthenticatedApp: React.FC<{
               }
               return t;
             });
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast(`${ids.length} parcela(s) antecipada(s) e debitada(s) localmente no mês atual como "Pago Antecipado".`, 'success');
@@ -1359,7 +1359,7 @@ const AuthenticatedApp: React.FC<{
               }
               return t;
             });
-            localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(updated));
+            saveTransactionsCache(user.dataContextId, updated);
             return updated;
           });
           showToast(`${ids.length} parcela(s) antecipada(s) e debitada(s) com sucesso no mês atual como "Pago Antecipado"!`, 'success');
@@ -1384,7 +1384,7 @@ const AuthenticatedApp: React.FC<{
           syncService.addToQueue('ADD_CATEGORY', newCat, user.dataContextId);
           setCategories(prev => {
             const updated = [...prev, newCat];
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+            saveCategoriesCache(user.dataContextId, updated);
             return updated;
           });
           showToast('Categoria criada localmente.', 'success');
@@ -1393,7 +1393,7 @@ const AuthenticatedApp: React.FC<{
           if (savedCat) {
               setCategories(prev => {
                 const updated = [...prev, savedCat];
-                localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updated));
+                saveCategoriesCache(user.dataContextId, updated);
                 return updated;
               });
               showToast('Categoria criada com sucesso.', 'success');
@@ -1492,7 +1492,7 @@ const AuthenticatedApp: React.FC<{
           syncService.addToQueue('UPDATE_CATEGORY', updated);
           setCategories(prev => {
             const updatedList = prev.map(c => c.id === id ? updated : c);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updatedList));
+            saveCategoriesCache(user.dataContextId, updatedList);
             return updatedList;
           });
           
@@ -1501,7 +1501,7 @@ const AuthenticatedApp: React.FC<{
               updatedTransList.forEach(t => syncService.addToQueue('UPDATE_TRANSACTION', t));
               setDespesas(prev => {
                   const newList = prev.map(t => t.category === oldName ? { ...t, category: name, updatedAt: new Date().toISOString() } : t);
-                  localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+                  saveTransactionsCache(user.dataContextId, newList);
                   return newList;
               });
           }
@@ -1511,7 +1511,7 @@ const AuthenticatedApp: React.FC<{
           await dataService.updateCategory(updated);
           setCategories(prev => {
             const updatedList = prev.map(c => c.id === id ? updated : c);
-            localStorage.setItem(`finances_cats_${user.dataContextId}`, JSON.stringify(updatedList));
+            saveCategoriesCache(user.dataContextId, updatedList);
             return updatedList;
           });
           
@@ -1520,7 +1520,7 @@ const AuthenticatedApp: React.FC<{
               await dataService.updateTransactionsBulk(idsToUpdate, { category: name, updatedAt: new Date().toISOString() });
               setDespesas(prev => {
                   const newList = prev.map(t => t.category === oldName ? { ...t, category: name, updatedAt: new Date().toISOString() } : t);
-                  localStorage.setItem(`finances_trans_${user.dataContextId}`, JSON.stringify(newList));
+                  saveTransactionsCache(user.dataContextId, newList);
                   return newList;
               });
           }

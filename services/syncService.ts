@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { Despesa, Category } from '../types';
 import { dataService } from './dataService';
+import { safeLocalStorageSet } from '../utils';
 
 const SYNC_QUEUE_KEY = 'finances_sync_queue';
 
@@ -25,7 +26,7 @@ export const syncService = {
   },
 
   saveQueue: (queue: SyncItem[]) => {
-    localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
+    safeLocalStorageSet(SYNC_QUEUE_KEY, JSON.stringify(queue));
   },
 
   addToQueue: (action: SyncAction, payload: any, dataContextId?: string) => {
