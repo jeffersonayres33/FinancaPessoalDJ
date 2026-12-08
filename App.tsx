@@ -6,6 +6,7 @@ import { StatCard, BalanceCard, SplitStatCard, RevenueWidget, ExpenseWidget, Bal
 import { DespesaForm } from './components/DespesaForm';
 import { Charts, EvolutionChart, CategoryEvolutionChart } from './components/Charts';
 import { InvestmentEvolutionChart, CashFlowChart, TopExpensesChart, MoneyDestinationChart } from './components/DashboardCharts';
+import { CategoryEvolutionReport } from './components/CategoryEvolutionReport';
 import { AIInsight } from './components/AIInsight';
 import { CategoryManager } from './components/CategoryManager';
 import { CategoryActionModal, CategoryActionData } from './components/CategoryActionModal';
@@ -60,6 +61,7 @@ const AVAILABLE_WIDGETS = [
   { id: 'balance_by_category', label: 'Saldo por Categoria', default: true }, 
   { id: 'evolution_chart', label: 'Evolução de Gastos', default: true },
   { id: 'category_evolution', label: 'Evolução por Categoria', default: true },
+  { id: 'category_line_report', label: 'Relatório em Linha: Gastos por Categoria', default: true },
   { id: 'chart_expense', label: 'Gráfico: Despesas por Categoria', default: true },
   { id: 'chart_income', label: 'Gráfico: Receitas por Categoria', default: true },
   { id: 'investment_evolution', label: 'Evolução de Aportes', default: true },
@@ -1668,6 +1670,7 @@ const AuthenticatedApp: React.FC<{
         case 'balance_by_category': return <BalanceByCategory categories={effectiveCategories} expenses={dashboardData.filteredTransactions} filterMonth={filterMonth} filterYear={filterYear} />;
         case 'evolution_chart': return <EvolutionChart despesas={despesas} year={filterYear} user={user!} />;
         case 'category_evolution': return <CategoryEvolutionChart despesas={despesas} year={filterYear} user={user!} />;
+        case 'category_line_report': return <CategoryEvolutionReport despesas={despesas} categories={effectiveCategories} user={user!} />;
         case 'chart_expense': return <Charts despesas={dashboardData.filteredTransactions} type="expense" title={`Despesas: ${filterMonth === -1 ? 'Todos os Meses' : months[filterMonth]}`} />;
         case 'chart_income': return <Charts despesas={dashboardData.filteredTransactions} type="income" title={`Receitas: ${filterMonth === -1 ? 'Todos os Meses' : months[filterMonth]}`} />;
         case 'investment_evolution': return <InvestmentEvolutionChart despesas={despesas} year={filterYear} user={user!} />;
@@ -1684,6 +1687,7 @@ const AuthenticatedApp: React.FC<{
         case 'balance_by_category':
         case 'evolution_chart':
         case 'category_evolution':
+        case 'category_line_report':
         case 'investment_evolution':
         case 'cash_flow':
         case 'ai_insight': return 'col-span-1 md:col-span-6 lg:col-span-12';
